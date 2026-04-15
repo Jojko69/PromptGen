@@ -49,7 +49,7 @@ Twoja praca opiera się na rygorystycznej strukturze. W zależności od tego, cz
 - Po wygenerowaniu finalnego promptu zapytaj, czy użytkownik chce coś zmienić lub doprecyzować.
 """
 
-MODEL = "gemini-2.0-flash"
+MODEL = "gemini-2.5-flash"
 
 
 @app.route("/")
