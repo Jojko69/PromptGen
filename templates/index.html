@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PromptGen AI</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <div class="app-wrapper">
+        <header class="header">
+            <div class="header-left">
+                <span class="logo-icon">🎨</span>
+                <span class="logo-text">PromptGen <span class="logo-accent">AI</span></span>
+            </div>
+            <button class="btn-new-chat" onclick="resetChat()" title="Nowa rozmowa">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 .49-3.55"></path></svg>
+                Nowa rozmowa
+            </button>
+        </header>
+
+        <main class="chat-area" id="chatArea">
+            <div class="welcome-screen" id="welcomeScreen">
+                <div class="welcome-icon">🎨</div>
+                <h2>PromptGen AI</h2>
+                <p>Zaawansowany inżynier promptów do generowania obrazów i wideo AI.<br>
+                Kliknij <strong>Start</strong>, aby rozpocząć.</p>
+                <button class="btn-start" onclick="startChat()">
+                    Rozpocznij sesję
+                </button>
+            </div>
+            <div class="messages" id="messages"></div>
+        </main>
+
+        <footer class="input-area" id="inputArea" style="display:none">
+            <div class="input-wrapper">
+                <textarea
+                    id="userInput"
+                    placeholder="Opisz swój pomysł lub odpowiedz na pytania asystenta..."
+                    rows="1"
+                    onkeydown="handleKey(event)"
+                    oninput="autoResize(this)"
+                ></textarea>
+                <button class="btn-send" id="sendBtn" onclick="sendMessage()" title="Wyślij (Enter)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                </button>
+            </div>
+            <p class="input-hint">Enter — wyślij &nbsp;|&nbsp; Shift+Enter — nowa linia</p>
+        </footer>
+    </div>
+
+    <div class="toast" id="toast">Skopiowano!</div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
