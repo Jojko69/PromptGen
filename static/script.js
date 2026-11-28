@@ -18,7 +18,7 @@ function startChat() {
 async function sendAutoGreeting() {
     showTyping();
     try {
-        const res = await fetch("/chat", {
+        const res = await fetch("chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ message: "Cześć! Jestem gotowy do pracy.", history: [] })
@@ -56,7 +56,7 @@ async function sendMessage() {
     showTyping();
 
     try {
-        const res = await fetch("/chat", {
+        const res = await fetch("chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ message: text, history: history.slice(0, -1) })
