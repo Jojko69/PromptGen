@@ -1,4 +1,6 @@
 import os
+import time
+import httpx
 from flask import Flask, request, jsonify, render_template
 from dotenv import load_dotenv
 from google import genai
@@ -9,11 +11,12 @@ load_dotenv()
 app = Flask(__name__)
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-# Wersja API ustawiona jawnie: nowsze google-genai domyślnie używają v1,
-# które odrzuca instrukcję systemową (błąd 400).
+# Wersja API ustawiona jawnie: google-genai 3.x domyślnie używa v1, a tam część modeli
+# odrzuca instrukcję systemową (błąd 400).
+# Limit na jedną próbę (w ms): dwie próby muszą się zmieścić w 180 s limitu gunicorn.
 client = genai.Client(
     api_key=GEMINI_API_KEY,
-    http_options=types.HttpOptions(api_version="v1beta"),
+    http_options=types.HttpOptions(api_version="v1beta", timeout=75_000),
 )
 
 SYSTEM_PROMPT = """
@@ -56,18 +59,24 @@ Twoja praca opiera się na rygorystycznej strukturze. W zależności od tego, cz
 
 # Google wycofuje starsze modele; zmienna GEMINI_MODEL pozwala podmienić model bez edycji kodu.
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
-# Model zapasowy na wypadek przeciążenia (503) modelu głównego.
+# Model zapasowy, gdy główny jest przeciążony (503) albo nie zdąży odpowiedzieć (504, timeout).
 FALLBACK_MODEL = "gemini-3.5-flash-lite"
 
 
 def generate(contents):
     config = types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT)
+    start = time.time()
+    model = MODEL
     try:
-        return client.models.generate_content(model=MODEL, contents=contents, config=config)
-    except errors.ServerError as e:
-        if e.code != 503:
+        response = client.models.generate_content(model=model, contents=contents, config=config)
+    except (errors.ServerError, httpx.TimeoutException) as e:
+        if isinstance(e, errors.ServerError) and e.code not in (503, 504):
             raise
-        return client.models.generate_content(model=FALLBACK_MODEL, contents=contents, config=config)
+        print(f"Model {model} zawiódł po {time.time() - start:.1f} s, próbuję {FALLBACK_MODEL}", flush=True)
+        model = FALLBACK_MODEL
+        response = client.models.generate_content(model=model, contents=contents, config=config)
+    print(f"Odpowiedź z {model} po {time.time() - start:.1f} s", flush=True)
+    return response
 
 
 @app.route("/")
@@ -101,6 +110,8 @@ def chat():
         response = generate(contents)
         return jsonify({"response": response.text})
 
+    except httpx.TimeoutException:
+        return jsonify({"error": "Gemini nie odpowiedział na czas. Spróbuj ponownie za chwilę."}), 504
     except Exception as e:
         err = str(e)
         if "429" in err or "RESOURCE_EXHAUSTED" in err:
