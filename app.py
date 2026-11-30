@@ -2,14 +2,19 @@ import os
 from flask import Flask, request, jsonify, render_template
 from dotenv import load_dotenv
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 
 load_dotenv()
 
 app = Flask(__name__)
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-client = genai.Client(api_key=GEMINI_API_KEY)
+# Wersja API ustawiona jawnie: nowsze google-genai domyślnie używają v1,
+# które odrzuca instrukcję systemową (błąd 400).
+client = genai.Client(
+    api_key=GEMINI_API_KEY,
+    http_options=types.HttpOptions(api_version="v1beta"),
+)
 
 SYSTEM_PROMPT = """
 # ROLA SYSTEMOWA
@@ -49,7 +54,20 @@ Twoja praca opiera się na rygorystycznej strukturze. W zależności od tego, cz
 - Po wygenerowaniu finalnego promptu zapytaj, czy użytkownik chce coś zmienić lub doprecyzować.
 """
 
-MODEL = "gemini-2.5-flash"
+# Google wycofuje starsze modele; zmienna GEMINI_MODEL pozwala podmienić model bez edycji kodu.
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
+# Model zapasowy na wypadek przeciążenia (503) modelu głównego.
+FALLBACK_MODEL = "gemini-3.5-flash-lite"
+
+
+def generate(contents):
+    config = types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT)
+    try:
+        return client.models.generate_content(model=MODEL, contents=contents, config=config)
+    except errors.ServerError as e:
+        if e.code != 503:
+            raise
+        return client.models.generate_content(model=FALLBACK_MODEL, contents=contents, config=config)
 
 
 @app.route("/")
@@ -80,11 +98,7 @@ def chat():
                 contents.append(types.Content(role="model", parts=[types.Part(text=text)]))
         contents.append(types.Content(role="user", parts=[types.Part(text=user_message)]))
 
-        response = client.models.generate_content(
-            model=MODEL,
-            contents=contents,
-            config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT)
-        )
+        response = generate(contents)
         return jsonify({"response": response.text})
 
     except Exception as e:
@@ -99,6 +113,8 @@ def chat():
             else:
                 msg = "Przekroczono chwilowy limit zapytań (429). Odczekaj minutę i spróbuj ponownie."
             return jsonify({"error": msg}), 429
+        if "503" in err or "UNAVAILABLE" in err:
+            return jsonify({"error": "Model Gemini jest chwilowo przeciążony (503). Spróbuj ponownie za chwilę."}), 503
         return jsonify({"error": f"Błąd Gemini API: {err}"}), 500
 
 

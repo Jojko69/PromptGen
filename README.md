@@ -1,6 +1,6 @@
 # 🎨 PromptGen AI
 
-Webowa aplikacja do generowania profesjonalnych promptów dla generatorów obrazów i wideo AI (Midjourney, Flux, Nano Banana 2, Veo 3, Google Flow). Silnikiem konwersacji jest **Google Gemini 2.0 Flash**.
+Webowa aplikacja do generowania profesjonalnych promptów dla generatorów obrazów i wideo AI (Midjourney, Flux, Nano Banana 2, Veo 3, Google Flow). Silnikiem konwersacji jest **Google Gemini 3.5 Flash** (przy przeciążeniu: 3.5 Flash-Lite).
 
 ## Jak działa
 
@@ -52,7 +52,7 @@ Otwórz w przeglądarce: `http://127.0.0.1:5000`
 | Warstwa | Technologia |
 |---|---|
 | Backend | Python 3 + Flask |
-| AI Engine | Google Gemini 2.0 Flash (`google-genai`) |
+| AI Engine | Google Gemini 3.5 Flash (`google-genai`) |
 | Frontend | HTML5 + CSS3 + Vanilla JS |
 | Markdown | marked.js |
 
